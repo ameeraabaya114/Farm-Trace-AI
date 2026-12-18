@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Farm Trace AI</title>
+<style>body{font-family:Arial;background:#f2f7ee;margin:0;padding:20px;color:#17351b}.card{background:white;max-width:720px;margin:auto;padding:24px;border-radius:16px}input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #bbb;box-sizing:border-box}button{background:#1d7a35;color:white;border:0;font-weight:bold}.result{background:#eaf6e6;padding:15px;border-radius:10px;margin-top:15px;word-break:break-word}</style></head>
+<body><div class="card">
+<h1>🌱 Farm Trace AI</h1>
+<p>Trust for African agriculture. Register produce, generate a batch ID, and let buyers verify its origin.</p>
+<h2>Farmer: Register Produce</h2>
+<input id="farmer" placeholder="Farmer name">
+<input id="crop" placeholder="Crop e.g. Maize">
+<input id="location" placeholder="Farm location e.g. Kaduna, Nigeria">
+<input id="date" type="date">
+<button onclick="registerBatch()">Create Batch ID</button>
+<div id="created" class="result"></div>
+<h2>Buyer: Verify Produce</h2>
+<input id="search" placeholder="Enter Batch ID">
+<button onclick="verifyBatch()">Verify Batch</button>
+<div id="verified" class="result"></div>
+<h2>AI Crop Assistant</h2>
+<select id="problem"><option value="">Select crop problem</option><option>Yellow leaves</option><option>Black spots</option><option>Insects eating leaves</option><option>Wilting</option></select>
+<button onclick="advice()">Get Advice</button>
+<div id="advice" class="result"></div>
+<p><b>ME Network:</b> Batch records are prepared with a verification hash for anchoring on ME Network.</p>
+</div>
+<script>
+async function hashText(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function registerBatch(){
+ const data={farmer:farmer.value,crop:crop.value,location:location.value,date:date.value};
+ if(!data.farmer||!data.crop||!data.location||!data.date){created.textContent='Please complete all fields.';return}
+ const id='FT-'+Date.now().toString().slice(-8); data.id=id; data.hash=await hashText(JSON.stringify(data));
+ localStorage.setItem(id,JSON.stringify(data));
+ created.innerHTML='<b>Batch created:</b> '+id+'<br><b>Verification hash:</b> '+data.hash+'<br><img width="180" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(id)+'">';
+ search.value=id;
+}
+function verifyBatch(){
+ const raw=localStorage.getItem(search.value.trim());
+ if(!raw){verified.textContent='Batch not found on this device. Check the Batch ID.';return}
+ const d=JSON.parse(raw);
+ verified.innerHTML='<b>Verified ✅</b><br>Farmer: '+d.farmer+'<br>Crop: '+d.crop+'<br>Location: '+d.location+'<br>Harvest date: '+d.date+'<br>Hash: '+d.hash;
+}
+function advice(){
+ const a={'Yellow leaves':'Check water and nitrogen. Remove badly damaged leaves and consult a local extension officer.','Black spots':'Remove infected leaves, avoid wetting leaves, improve air flow, and seek approved fungicide advice.','Insects eating leaves':'Inspect under leaves, remove insects by hand where possible, and use approved pest control safely.','Wilting':'Check soil moisture and roots. Water early morning and watch for stem or root disease.'};
+ document.getElementById('advice').textContent=a[problem.value]||'Please select a crop problem.';
+}
+</script></body></html>
